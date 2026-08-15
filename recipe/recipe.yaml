@@ -24,10 +24,10 @@ source:
       url: https://downloads.haskell.org/~cabal/cabal-install-${{ version }}/cabal-install-${{ version }}-x86_64-windows.zip
       sha256: 7b97779519f7c4e86d7a87ff2ec57777c17ca69389b968f363fbfbdbf4ae8536
       target_directory: cabal-bootstrap
-    
+
 
 build:
-  number: 1
+  number: 2
 
 requirements:
   build:
