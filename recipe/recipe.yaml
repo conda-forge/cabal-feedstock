@@ -37,6 +37,8 @@ source:
 
 build:
   number: 3
+  script:
+    file: build.sh
 
 requirements:
   build:
@@ -46,7 +48,7 @@ requirements:
     - ghc-bootstrap ==9.6.7 *_8
     - if: win
       then: m2-findutils
-    - pkg-config
+    - pkgconf
     - zlib
 
     - if: linux
@@ -71,6 +73,7 @@ requirements:
         - m2-file
         - m2-gawk
         - m2-grep
+        - m2-sed
         - m2-unzip
         - m2-which
   host:

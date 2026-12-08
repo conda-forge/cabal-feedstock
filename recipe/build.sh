@@ -10,40 +10,48 @@ export PATH="${BUILD_PREFIX}/ghc-bootstrap/bin${PATH:+:}${PATH:-}"
 unset build_alias
 unset host_alias
 
+if [[ "${target_platform}" == "win-"* ]]; then
+  export CABAL_DIR="${SRC_DIR}/.cabal"
+  mkdir -p "${SRC_DIR}/.cabal"
+  # rattler-build sets USERPROFILE to the work dir; SHGetFolderPath(CSIDL_APPDATA) fails unless these exist
+  mkdir -p "${USERPROFILE}/AppData/Roaming" "${USERPROFILE}/AppData/Local"
+fi
+
 # Clean cabal environment
 clean_cabal() {
-  eval ${CABAL} clean
+  "${CABAL}" clean
   rm -rf dist-newstyle
   rm -rf ~/.cabal/store ~/.cabal/packages
   # Also clean the new v3.10.3.0 store location
   rm -rf ~/.local/state/cabal/store
-  eval ${CABAL} update
+  "${CABAL}" update
 }
 
 # Install cabal with given parameters
 install_cabal() {
   local install_dir="${1}"
 
-  ${CABAL} install \
+  "${CABAL}" install \
     --project-file="${SRC_DIR}/cabal.release.constraints.project" \
     --installdir="${install_dir}" \
     --install-method=copy \
     --minimize-conflict-set \
-    ${CABAL_CONFIG_FLAGS:-} \
+    "${CABAL_CONFIG_FLAGS[@]}" \
     cabal-install
 }
 
 # Main build process
 main() {
-  export CABAL=$(find "${SRC_DIR}"/cabal-bootstrap -name "cabal*" -type f | head -1)
+  CABAL_CONFIG_FLAGS=()
+  export CABAL="$(find "${SRC_DIR}"/cabal-bootstrap -name "cabal*" -type f | head -1)"
   chmod +x "${CABAL}"
 
   if [[ "${target_platform}" == "win-"* ]]; then
-    export CC=${GCC}
-    export CABAL_CONFIG_FLAGS="--enable-static --disable-shared --ghc-options=-static"
+    export CC=${GCC:-x86_64-w64-mingw32-gcc}
+    CABAL_CONFIG_FLAGS=(--enable-static --disable-shared --ghc-options=-static)
     
   elif [[ "${target_platform}" == "osx-"* ]]; then
-    export CABAL_CONFIG_FLAGS="--ghc-options=-optl-Wl,-dead_strip"
+    CABAL_CONFIG_FLAGS=(--ghc-options=-optl-Wl,-dead_strip)
 
   elif [[ "${target_platform}" == "linux-64" || "${target_platform}" == "linux-aarch64" ]]; then
     # Per-architecture values
@@ -74,7 +82,7 @@ main() {
       patchelf --set-interpreter "${BUILD_PREFIX}/${conda_triple}/sysroot/lib64/ld-2.17.so" "${CABAL}"
     fi
     
-    export CABAL_CONFIG_FLAGS=""
+    CABAL_CONFIG_FLAGS=()
     export C_INCLUDE_PATH="${BUILD_PREFIX}/include:${C_INCLUDE_PATH:-}"
     
   else
@@ -118,7 +126,7 @@ EOF
   # Try building with bootstrap cabal
   if ! install_cabal "${PREFIX}/bin"; then
     echo "Binary dist cabal-install-${PKG_VERSION} failed to build"
-    mv /home/conda/.cache/cabal/logs ${SRC_DIR}/_logs 2>/dev/null || true
+    mv /home/conda/.cache/cabal/logs "${SRC_DIR}/_logs" 2>/dev/null || true
     exit 1
   fi
 
