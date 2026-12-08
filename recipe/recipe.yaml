@@ -44,7 +44,7 @@ requirements:
     - ${{ compiler('c') }}
     - ${{ stdlib('c') }}
     - binutils
-    - ghc-bootstrap ==9.6.7
+    - ghc-bootstrap ==9.6.7 *_8
     - pkg-config
     - zlib
 
