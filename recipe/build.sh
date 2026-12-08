@@ -65,13 +65,18 @@ main() {
     sed -i "s|/usr/lib64/libc_nonshared.a|libc_nonshared.a|g" "$sysroot_libc_script"
     sed -i "s|/lib64/${ld_name}|ld-2.17.so|g" "$sysroot_libc_script"
 
-    # Ensure sysroot used for cabal
-    patchelf --remove-rpath "${CABAL}"
-    patchelf --force-rpath --set-rpath "${BUILD_PREFIX}/${triple}/sysroot/lib64:${BUILD_PREFIX}/${triple}/sysroot/usr/lib64:${BUILD_PREFIX}/ghc-bootstrap/lib/ghc-9.6.7/lib/${arch}-linux-ghc-9.6.7:${BUILD_PREFIX}/${triple}/lib:${BUILD_PREFIX}/lib" "${CABAL}"
+    # The aarch64 bootstrap cabal (deb10 bindist) needs glibc >= 2.28 and is a
+    # build-time tool only, so it runs on the build image glibc. The shipped
+    # binary is still linked against the 2.17 sysroot.
+    if [[ "${arch}" == "x86_64" ]]; then
+      # Ensure sysroot used for cabal
+      patchelf --remove-rpath "${CABAL}"
+      patchelf --force-rpath --set-rpath "${BUILD_PREFIX}/${triple}/sysroot/lib64:${BUILD_PREFIX}/${triple}/sysroot/usr/lib64:${BUILD_PREFIX}/ghc-bootstrap/lib/ghc-9.6.7/lib/${arch}-linux-ghc-9.6.7:${BUILD_PREFIX}/${triple}/lib:${BUILD_PREFIX}/lib" "${CABAL}"
 
-    # Set interpreter for compilation by bootstrap
-    patchelf --set-interpreter "${BUILD_PREFIX}/${triple}/sysroot/lib64/ld-2.17.so" "${CABAL}"
-    
+      # Set interpreter for compilation by bootstrap
+      patchelf --set-interpreter "${BUILD_PREFIX}/${triple}/sysroot/lib64/ld-2.17.so" "${CABAL}"
+    fi
+
     export CABAL_CONFIG_FLAGS=""
     export C_INCLUDE_PATH="${BUILD_PREFIX}/include:${C_INCLUDE_PATH:-}"
     

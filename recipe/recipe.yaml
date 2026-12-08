@@ -44,10 +44,7 @@ requirements:
     - ${{ compiler('c') }}
     - ${{ stdlib('c') }}
     - binutils
-    # TODO: drop the win *_5 pin once ghc-bootstrap 9.6.7 with a fixed win-64 activate script is published
-    - if: win
-      then: ghc-bootstrap ==9.6.7 *_5
-      else: ghc-bootstrap ==9.6.7
+    - ghc-bootstrap ==9.6.7
     - pkg-config
     - zlib
 
@@ -86,6 +83,17 @@ requirements:
 tests:
   - script: |
       cabal --version
+
+  - if: linux
+    then:
+      requirements:
+        run:
+          - binutils
+      script:
+        - |
+          OBJDUMP="$(command -v objdump || ls "${PREFIX}"/bin/*-objdump | head -n 1)"
+          newer="$("${OBJDUMP}" -T "${PREFIX}/bin/cabal" | grep -oE 'GLIBC_2\.[0-9]+' | sort -u | awk -F. '$2 > 17')"
+          if [ -n "${newer}" ]; then echo "bin/cabal needs glibc newer than 2.17:" ${newer}; exit 1; fi
 
 about:
   homepage: https://github.com/haskell/cabal
