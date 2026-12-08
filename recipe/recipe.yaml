@@ -45,6 +45,8 @@ requirements:
     - ${{ stdlib('c') }}
     - binutils
     - ghc-bootstrap ==9.6.7 *_8
+    - if: win
+      then: m2-findutils
     - pkg-config
     - zlib
 
