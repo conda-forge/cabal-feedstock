@@ -9,15 +9,25 @@ source:
   - url: https://github.com/haskell/cabal/archive/refs/tags/cabal-install-v${{ version }}.tar.gz
     sha256: 075fba81fca61f6957dae3a542a3213415682dd9767f6ccdf3f9059f2cd0f156
 
-  - if: linux
+  - if: linux and x86_64
     then:
       url: https://downloads.haskell.org/~cabal/cabal-install-${{ version }}/cabal-install-${{ version }}-x86_64-linux-centos7.tar.xz
       sha256: cd3907c769f02f687f388a3d8191da2d78e26e1b5abf8bab78f2ed15589382bf
       target_directory: cabal-bootstrap
-  - if: osx
+  - if: linux and aarch64
+    then:
+      url: https://downloads.haskell.org/~cabal/cabal-install-${{ version }}/cabal-install-${{ version }}-aarch64-linux-deb10.tar.xz
+      sha256: 92d341620c60294535f03098bff796ef6de2701de0c4fcba249cde18a2923013
+      target_directory: cabal-bootstrap
+  - if: osx and x86_64
     then:
       url: https://downloads.haskell.org/~cabal/cabal-install-${{ version }}/cabal-install-${{ version }}-x86_64-darwin.tar.xz
       sha256: 3aed78619b2164dd61eb61afb024073ae2c50f6655fa60fcc1080980693e3220
+      target_directory: cabal-bootstrap
+  - if: osx and arm64
+    then:
+      url: https://downloads.haskell.org/~cabal/cabal-install-${{ version }}/cabal-install-${{ version }}-aarch64-darwin.tar.xz
+      sha256: f4f606b1488a4b24c238f7e09619959eed89c550ed8f8478b350643f652dc08c
       target_directory: cabal-bootstrap
   - if: not unix
     then:
@@ -26,14 +36,17 @@ source:
       target_directory: cabal-bootstrap
 
 build:
-  number: 2
+  number: 3
 
 requirements:
   build:
     - ${{ compiler('c') }}
     - ${{ stdlib('c') }}
     - binutils
-    - ghc-bootstrap ==9.6.7
+    # TODO: drop the win *_5 pin once ghc-bootstrap 9.6.7 with a fixed win-64 activate script is published
+    - if: win
+      then: ghc-bootstrap ==9.6.7 *_5
+      else: ghc-bootstrap ==9.6.7
     - pkg-config
     - zlib
 
