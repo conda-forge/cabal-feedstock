@@ -10,56 +10,82 @@ export PATH="${BUILD_PREFIX}/ghc-bootstrap/bin${PATH:+:}${PATH:-}"
 unset build_alias
 unset host_alias
 
+if [[ "${target_platform}" == "win-"* ]]; then
+  export CABAL_DIR="${SRC_DIR}/.cabal"
+  mkdir -p "${SRC_DIR}/.cabal"
+  # rattler-build sets USERPROFILE to the work dir; SHGetFolderPath(CSIDL_APPDATA) fails unless these exist
+  mkdir -p "${USERPROFILE}/AppData/Roaming" "${USERPROFILE}/AppData/Local"
+fi
+
 # Clean cabal environment
 clean_cabal() {
-  eval ${CABAL} clean
+  "${CABAL}" clean
   rm -rf dist-newstyle
   rm -rf ~/.cabal/store ~/.cabal/packages
   # Also clean the new v3.10.3.0 store location
   rm -rf ~/.local/state/cabal/store
-  eval ${CABAL} update
+  "${CABAL}" update
 }
 
 # Install cabal with given parameters
 install_cabal() {
   local install_dir="${1}"
 
-  ${CABAL} install \
+  "${CABAL}" install \
+    --project-dir="${SRC_DIR}" \
     --project-file=cabal.release.constraints.project \
     --installdir="${install_dir}" \
     --install-method=copy \
     --minimize-conflict-set \
-    ${CABAL_CONFIG_FLAGS:-} \
+    "${CABAL_CONFIG_FLAGS[@]}" \
     cabal-install
 }
 
 # Main build process
 main() {
-  export CABAL=$(find "${SRC_DIR}"/cabal-bootstrap -name "cabal*" -type f | head -1)
+  CABAL_CONFIG_FLAGS=()
+  export CABAL="$(find "${SRC_DIR}"/cabal-bootstrap -name "cabal*" -type f | head -1)"
   chmod +x "${CABAL}"
 
   if [[ "${target_platform}" == "win-"* ]]; then
-    export CC=${GCC}
-    export CABAL_CONFIG_FLAGS="--enable-static --disable-shared --ghc-options=-static"
-    
-  elif [[ "${target_platform}" == "osx-"* ]]; then
-    export CABAL_CONFIG_FLAGS="--ghc-options=-optl-Wl,-dead_strip"
+    export CC=${CC:-x86_64-w64-mingw32-gcc}
+    CABAL_CONFIG_FLAGS=(--enable-static --disable-shared --ghc-options=-static)
 
-  elif [[ "${target_platform}" == "linux-64" ]]; then
+  elif [[ "${target_platform}" == "osx-"* ]]; then
+    CABAL_CONFIG_FLAGS=(--ghc-options=-optl-Wl,-dead_strip)
+
+  elif [[ "${target_platform}" == linux-* ]]; then
+    # Per-arch values (linux-64 and linux-aarch64)
+    if [[ "${target_platform}" == "linux-aarch64" ]]; then
+      arch="aarch64"
+      ld_name="ld-linux-aarch64.so.1"
+      loader="/lib/ld-linux-aarch64.so.1"
+    else
+      arch="x86_64"
+      ld_name="ld-linux-x86-64.so.2"
+      loader="/lib64/ld-linux-x86-64.so.2"
+    fi
+    triple="${arch}-conda-linux-gnu"
+
     # Correct the libc.so script to avoid trying to load /lib64/libc.so.6
-    sysroot_libc_script="${BUILD_PREFIX}/x86_64-conda-linux-gnu/sysroot/usr/lib64/libc.so"
+    sysroot_libc_script="${BUILD_PREFIX}/${triple}/sysroot/usr/lib64/libc.so"
     sed -i "s|/lib64/libc.so.6|libc.so.6|g" "$sysroot_libc_script"
     sed -i "s|/usr/lib64/libc_nonshared.a|libc_nonshared.a|g" "$sysroot_libc_script"
-    sed -i "s|/lib64/ld-linux-x86-64.so.2|ld-2.17.so|g" "$sysroot_libc_script"
+    sed -i "s|/lib64/${ld_name}|ld-2.17.so|g" "$sysroot_libc_script"
 
-    # Ensure sysroot used for cabal
-    patchelf --remove-rpath "${CABAL}"
-    patchelf --force-rpath --set-rpath "${BUILD_PREFIX}/x86_64-conda-linux-gnu/sysroot/lib64:${BUILD_PREFIX}/x86_64-conda-linux-gnu/sysroot/usr/lib64:${BUILD_PREFIX}/ghc-bootstrap/lib/ghc-9.6.7/lib/x86_64-linux-ghc-9.6.7:${BUILD_PREFIX}/x86_64-conda-linux-gnu/lib:${BUILD_PREFIX}/lib" "${CABAL}"
- 
-    # Set interpreter for compilation by bootstrap
-    patchelf --set-interpreter "${BUILD_PREFIX}/x86_64-conda-linux-gnu/sysroot/lib64/ld-2.17.so" "${CABAL}"
-    
-    export CABAL_CONFIG_FLAGS=""
+    # The aarch64 bootstrap cabal (deb10 bindist) needs glibc >= 2.28 and is a
+    # build-time tool only, so it runs on the build image glibc. The shipped
+    # binary is still linked against the 2.17 sysroot.
+    if [[ "${arch}" == "x86_64" ]]; then
+      # Ensure sysroot used for cabal
+      patchelf --remove-rpath "${CABAL}"
+      patchelf --force-rpath --set-rpath "${BUILD_PREFIX}/${triple}/sysroot/lib64:${BUILD_PREFIX}/${triple}/sysroot/usr/lib64:${BUILD_PREFIX}/ghc-bootstrap/lib/ghc-9.6.7/lib/${arch}-linux-ghc-9.6.7:${BUILD_PREFIX}/${triple}/lib:${BUILD_PREFIX}/lib" "${CABAL}"
+
+      # Set interpreter for compilation by bootstrap
+      patchelf --set-interpreter "${BUILD_PREFIX}/${triple}/sysroot/lib64/ld-2.17.so" "${CABAL}"
+    fi
+
+    CABAL_CONFIG_FLAGS=()
     export C_INCLUDE_PATH="${BUILD_PREFIX}/include:${C_INCLUDE_PATH:-}"
     
   else
@@ -97,15 +123,15 @@ EOF
   # Try building with bootstrap cabal
   if ! install_cabal "${PREFIX}/bin"; then
     echo "Binary dist cabal-install-${PKG_VERSION} failed to build"
-    mv /home/conda/.cache/cabal/logs ${SRC_DIR}/_logs 2>/dev/null || true
+    mv /home/conda/.cache/cabal/logs "${SRC_DIR}/_logs" 2>/dev/null || true
     exit 1
   fi
 
-  if [[ "${target_platform}" == "linux-64" ]]; then
+  if [[ "${target_platform}" == linux-* ]]; then
     # Reset interpreter to default (it should work with any libc >= 2.17)
     patchelf --remove-rpath "${CABAL}"
-    patchelf --force-rpath --set-rpath "${PREFIX}/x86_64-conda-linux-gnu/sysroot/lib64:${PREFIX}/x86_64-conda-linux-gnu/sysroot/usr/lib64:${PREFIX}/ghc-bootstrap/lib/ghc-9.6.7/lib/x86_64-linux-ghc-9.6.7:${PREFIX}/x86_64-conda-linux-gnu/lib:${PREFIX}/lib" "${CABAL}"
-    patchelf --set-interpreter "/lib64/ld-linux-x86-64.so.2" "${PREFIX}"/bin/cabal
+    patchelf --force-rpath --set-rpath "${PREFIX}/${triple}/sysroot/lib64:${PREFIX}/${triple}/sysroot/usr/lib64:${PREFIX}/ghc-bootstrap/lib/ghc-9.6.7/lib/${arch}-linux-ghc-9.6.7:${PREFIX}/${triple}/lib:${PREFIX}/lib" "${CABAL}"
+    patchelf --set-interpreter "${loader}" "${PREFIX}"/bin/cabal
   fi
 }
 
