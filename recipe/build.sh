@@ -5,7 +5,7 @@ set -eu -o pipefail
 # Environment setup
 export PKG_CONFIG_PATH="${BUILD_PREFIX}/lib/pkgconfig:${PKG_CONFIG_PATH:+:}${PKG_CONFIG_PATH:-}"
 export LIBRARY_PATH="${BUILD_PREFIX}/lib:${PREFIX}/lib${LIBRARY_PATH:+:}${LIBRARY_PATH:-}"
-export PATH="${BUILD_PREFIX}/ghc-bootstrap/bin${PATH:+:}${PATH:-}"
+export PATH="${BUILD_PREFIX}/bin${PATH:+:}${PATH:-}"
 
 unset build_alias
 unset host_alias
@@ -76,7 +76,7 @@ main() {
     if [[ "${arch}" == "x86_64" ]]; then
       # Ensure sysroot used for cabal
       patchelf --remove-rpath "${CABAL}"
-      patchelf --force-rpath --set-rpath "${BUILD_PREFIX}/${conda_triple}/sysroot/lib64:${BUILD_PREFIX}/${conda_triple}/sysroot/usr/lib64:${BUILD_PREFIX}/ghc-bootstrap/lib/ghc-9.6.7/lib/${arch}-linux-ghc-9.6.7:${BUILD_PREFIX}/${conda_triple}/lib:${BUILD_PREFIX}/lib" "${CABAL}"
+      patchelf --force-rpath --set-rpath "${BUILD_PREFIX}/${conda_triple}/sysroot/lib64:${BUILD_PREFIX}/${conda_triple}/sysroot/usr/lib64:${BUILD_PREFIX}/lib/ghc-9.6.7/lib/${arch}-linux-ghc-9.6.7:${BUILD_PREFIX}/${conda_triple}/lib:${BUILD_PREFIX}/lib" "${CABAL}"
 
       # Set interpreter for compilation by bootstrap
       patchelf --set-interpreter "${BUILD_PREFIX}/${conda_triple}/sysroot/lib64/ld-2.17.so" "${CABAL}"
@@ -133,7 +133,7 @@ EOF
   if [[ "${target_platform}" == "linux-64" || "${target_platform}" == "linux-aarch64" ]]; then
     # Reset interpreter to default (it should work with any libc >= 2.17)
     patchelf --remove-rpath "${CABAL}"
-    patchelf --force-rpath --set-rpath "${PREFIX}/${conda_triple}/sysroot/lib64:${PREFIX}/${conda_triple}/sysroot/usr/lib64:${PREFIX}/ghc-bootstrap/lib/ghc-9.6.7/lib/${arch}-linux-ghc-9.6.7:${PREFIX}/${conda_triple}/lib:${PREFIX}/lib" "${CABAL}"
+    patchelf --force-rpath --set-rpath "${PREFIX}/${conda_triple}/sysroot/lib64:${PREFIX}/${conda_triple}/sysroot/usr/lib64:${PREFIX}/lib/ghc-9.6.7/lib/${arch}-linux-ghc-9.6.7:${PREFIX}/${conda_triple}/lib:${PREFIX}/lib" "${CABAL}"
     patchelf --set-interpreter "${loader}" "${PREFIX}"/bin/cabal
   fi
 }
