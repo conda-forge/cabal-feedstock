@@ -76,7 +76,8 @@ main() {
     # The aarch64 bootstrap cabal (deb10 bindist) needs glibc >= 2.28 and is a
     # build-time tool only, so it runs on the build image glibc. The shipped
     # binary is still linked against the 2.17 sysroot.
-    if [[ "${arch}" == "x86_64" ]]; then
+    # A statically linked bootstrap (3.18+) has no .dynamic section, so skip patchelf.
+    if [[ "${arch}" == "x86_64" ]] && patchelf --print-interpreter "${CABAL}" >/dev/null 2>&1; then
       # Ensure sysroot used for cabal
       patchelf --remove-rpath "${CABAL}"
       patchelf --force-rpath --set-rpath "${BUILD_PREFIX}/${triple}/sysroot/lib64:${BUILD_PREFIX}/${triple}/sysroot/usr/lib64:${BUILD_PREFIX}/lib/ghc-9.6.7/lib/${arch}-linux-ghc-9.6.7:${BUILD_PREFIX}/${triple}/lib:${BUILD_PREFIX}/lib" "${CABAL}"
@@ -120,6 +121,17 @@ allow-newer:
     tasty:tagged
 EOF
 
+  # splitmix >= 0.1.2 needs getentropy, missing from the glibc 2.17 sysroot
+  echo "constraints: splitmix <0.1.2" >> cabal.release.constraints.project
+
+  # conda windres chokes on backslash paths in GHC's generated .rc (incl. deps such as hsc2hs)
+  if [[ "${target_platform}" == "win-"* ]]; then
+    cat >> cabal.release.constraints.project << EOF
+package *
+  ghc-options: -fno-embed-manifest
+EOF
+  fi
+
   # Try building with bootstrap cabal
   if ! install_cabal "${PREFIX}/bin"; then
     echo "Binary dist cabal-install-${PKG_VERSION} failed to build"
@@ -129,8 +141,10 @@ EOF
 
   if [[ "${target_platform}" == linux-* ]]; then
     # Reset interpreter to default (it should work with any libc >= 2.17)
-    patchelf --remove-rpath "${CABAL}"
-    patchelf --force-rpath --set-rpath "${PREFIX}/${triple}/sysroot/lib64:${PREFIX}/${triple}/sysroot/usr/lib64:${PREFIX}/lib/ghc-9.6.7/lib/${arch}-linux-ghc-9.6.7:${PREFIX}/${triple}/lib:${PREFIX}/lib" "${CABAL}"
+    if patchelf --print-interpreter "${CABAL}" >/dev/null 2>&1; then
+      patchelf --remove-rpath "${CABAL}"
+      patchelf --force-rpath --set-rpath "${PREFIX}/${triple}/sysroot/lib64:${PREFIX}/${triple}/sysroot/usr/lib64:${PREFIX}/lib/ghc-9.6.7/lib/${arch}-linux-ghc-9.6.7:${PREFIX}/${triple}/lib:${PREFIX}/lib" "${CABAL}"
+    fi
     patchelf --set-interpreter "${loader}" "${PREFIX}"/bin/cabal
   fi
 }
