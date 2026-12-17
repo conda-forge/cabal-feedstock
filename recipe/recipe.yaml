@@ -81,9 +81,11 @@ requirements:
       then: libffi
     - if: linux
       then:
-        - gmp
         - zlib
         - libiconv
+    - if: unix
+      then:
+        - gmp
 
 tests:
   - script: |
