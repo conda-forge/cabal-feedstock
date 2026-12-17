@@ -4,11 +4,7 @@ set -eu -o pipefail
 
 # Environment setup
 export PKG_CONFIG_PATH="${BUILD_PREFIX}/lib/pkgconfig:${PKG_CONFIG_PATH:+:}${PKG_CONFIG_PATH:-}"
-export LIBRARY_PATH="${BUILD_PREFIX}/lib:${PREFIX}/lib${LIBRARY_PATH:+:}${LIBRARY_PATH:-}"
 export PATH="${BUILD_PREFIX}/bin${PATH:+:}${PATH:-}"
-
-unset build_alias
-unset host_alias
 
 if [[ "${target_platform}" == "win-"* ]]; then
   export CABAL_DIR="${SRC_DIR}/.cabal"
@@ -41,14 +37,31 @@ install_cabal() {
     cabal-install
 }
 
+check_ghc_build() {
+  # ghc 9.6.7 builds < 4 are known bad (win ffi DLL linkage); fail early
+  local min=4 meta bn
+  meta=$(ls "${BUILD_PREFIX}"/conda-meta/ghc-9.6.7-*.json 2>/dev/null | head -n 1 || true)
+  if [[ -z "${meta}" ]]; then
+    echo "ERROR: ghc 9.6.7 conda-meta record not found in ${BUILD_PREFIX}/conda-meta" >&2
+    exit 1
+  fi
+  bn=$(sed -n 's/.*"build_number": *\([0-9][0-9]*\).*/\1/p' "${meta}" | head -n 1)
+  if [[ -z "${bn}" ]] || (( bn < min )); then
+    echo "ERROR: ghc 9.6.7 build ${bn:-unknown} found (${meta}); build >= ${min} required" >&2
+    exit 1
+  fi
+  echo "ghc 9.6.7 build ${bn} OK (>= ${min})"
+}
+
 # Main build process
 main() {
+  check_ghc_build
+
   CABAL_CONFIG_FLAGS=()
   export CABAL="$(find "${SRC_DIR}"/cabal-bootstrap -name "cabal*" -type f | head -1)"
   chmod +x "${CABAL}"
 
   if [[ "${target_platform}" == "win-"* ]]; then
-    export CC=${CC:-x86_64-w64-mingw32-gcc}
     CABAL_CONFIG_FLAGS=(--enable-static --disable-shared --ghc-options=-static)
 
   elif [[ "${target_platform}" == "osx-"* ]]; then
@@ -86,8 +99,7 @@ main() {
     fi
 
     CABAL_CONFIG_FLAGS=()
-    export C_INCLUDE_PATH="${BUILD_PREFIX}/include:${C_INCLUDE_PATH:-}"
-    
+
   else
     echo "Conda system ${target_platform} not supported"
     exit 1

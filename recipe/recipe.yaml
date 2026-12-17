@@ -37,7 +37,7 @@ source:
     
 
 build:
-  number: 3
+  number: 4
   script:
     file: build.sh
 
@@ -46,7 +46,7 @@ requirements:
     - ${{ compiler('c') }}
     - ${{ stdlib('c') }}
     - binutils
-    - ghc ==9.6.7 *_2
+    - ghc ==9.6.7
     - if: win
       then: m2-findutils
     - pkgconf
@@ -78,15 +78,9 @@ requirements:
         - m2-unzip
         - m2-which
   host:
-    - if: osx
-      then: libffi
     - if: linux
       then:
         - zlib
-        - libiconv
-    - if: unix
-      then:
-        - gmp
 
 tests:
   - script: |
