@@ -37,7 +37,7 @@ install_cabal() {
     --installdir="${install_dir}" \
     --install-method=copy \
     --minimize-conflict-set \
-    "${CABAL_CONFIG_FLAGS[@]}" \
+    ${CABAL_CONFIG_FLAGS[@]+"${CABAL_CONFIG_FLAGS[@]}"} \
     cabal-install
 }
 
@@ -52,7 +52,7 @@ main() {
     CABAL_CONFIG_FLAGS=(--enable-static --disable-shared --ghc-options=-static)
 
   elif [[ "${target_platform}" == "osx-"* ]]; then
-    CABAL_CONFIG_FLAGS=(--ghc-options=-optl-Wl,-dead_strip)
+    CABAL_CONFIG_FLAGS=()
 
   elif [[ "${target_platform}" == linux-* ]]; then
     # Per-arch values (linux-64 and linux-aarch64)
