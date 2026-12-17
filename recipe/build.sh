@@ -40,8 +40,26 @@ install_cabal() {
     cabal-install
 }
 
+check_ghc_build() {
+  # ghc 9.6.7 builds < 4 are known bad (win ffi DLL linkage); fail early
+  local min=4 meta bn
+  meta=$(ls "${BUILD_PREFIX}"/conda-meta/ghc-9.6.7-*.json 2>/dev/null | head -n 1 || true)
+  if [[ -z "${meta}" ]]; then
+    echo "ERROR: ghc 9.6.7 conda-meta record not found in ${BUILD_PREFIX}/conda-meta" >&2
+    exit 1
+  fi
+  bn=$(sed -n 's/.*"build_number": *\([0-9][0-9]*\).*/\1/p' "${meta}" | head -n 1)
+  if [[ -z "${bn}" ]] || (( bn < min )); then
+    echo "ERROR: ghc 9.6.7 build ${bn:-unknown} found (${meta}); build >= ${min} required" >&2
+    exit 1
+  fi
+  echo "ghc 9.6.7 build ${bn} OK (>= ${min})"
+}
+
 # Main build process
 main() {
+  check_ghc_build
+
   CABAL_CONFIG_FLAGS=()
   export CABAL="$(find "${SRC_DIR}"/cabal-bootstrap -name "cabal*" -type f | head -1)"
   chmod +x "${CABAL}"
