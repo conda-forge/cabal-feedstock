@@ -36,7 +36,7 @@ install_cabal() {
     --installdir="${install_dir}" \
     --install-method=copy \
     --minimize-conflict-set \
-    "${CABAL_CONFIG_FLAGS[@]}" \
+    ${CABAL_CONFIG_FLAGS[@]+"${CABAL_CONFIG_FLAGS[@]}"} \
     cabal-install
 }
 
