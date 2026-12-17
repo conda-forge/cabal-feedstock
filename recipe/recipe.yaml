@@ -1,5 +1,5 @@
 context:
-  version: "3.14.2.0"
+  version: "3.18.2.0"
 
 package:
   name: cabal
@@ -7,37 +7,37 @@ package:
 
 source:
   - url: https://github.com/haskell/cabal/archive/refs/tags/cabal-install-v${{ version }}.tar.gz
-    sha256: c24784c3cfaea08f7a0cfcddba31672044dcab59f5c6bb58a82ddc7e4310badc
+    sha256: 4af446dc7a0caca6c42497ffd50a80d8efbc9bc6de4751ed00fafb3e81696779
 
   - if: linux and x86_64
     then:
-      url: https://downloads.haskell.org/~cabal/cabal-install-${{ version }}/cabal-install-${{ version }}-x86_64-linux-centos7.tar.xz
-      sha256: af679f5ec47431580798c32a3174e5a4b2c64da25f10c6a10ef0c5a5a3a5eccc
+      url: https://downloads.haskell.org/~cabal/cabal-install-${{ version }}/cabal-install-${{ version }}-x86_64-linux-unknown.tar.xz
+      sha256: b4f4c83135da77cfc18ccd6056398ca714a2dad86d5f635621ffdda8f9afe587
       target_directory: cabal-bootstrap
   - if: linux and aarch64
     then:
-      url: https://downloads.haskell.org/~cabal/cabal-install-${{ version }}/cabal-install-${{ version }}-aarch64-linux-deb10.tar.xz
-      sha256: 63ee40229900527e456bb71835d3d7128361899c14e691cc7024a5ce17235ec3
+      url: https://downloads.haskell.org/~cabal/cabal-install-${{ version }}/cabal-install-${{ version }}-aarch64-linux-unknown.tar.xz
+      sha256: e4d940131ab0b78943a4b5ce64a9ef5acc452ea849df197787eaeecb1c3bf276
       target_directory: cabal-bootstrap
   - if: osx and x86_64
     then:
-      url: https://downloads.haskell.org/~cabal/cabal-install-${{ version }}/cabal-install-${{ version }}-x86_64-darwin.tar.xz
-      sha256: f9d0cac59deeeb1d35f72f4aa7e5cba3bfe91d838e9ce69b8bc9fc855247ce0f
+      url: https://downloads.haskell.org/~cabal/cabal-install-${{ version }}/cabal-install-${{ version }}-x86_64-apple-darwin.tar.xz
+      sha256: 23ae56d6b4c98e6564e875d6a1a5b683a54c7102d602d6d43284b3958cbe4878
       target_directory: cabal-bootstrap
   - if: osx and arm64
     then:
-      url: https://downloads.haskell.org/~cabal/cabal-install-${{ version }}/cabal-install-${{ version }}-aarch64-darwin.tar.xz
-      sha256: c599c888c4c72731a2abbbab4c8443f9e604d511d947793864a4e9d7f9dfff83
+      url: https://downloads.haskell.org/~cabal/cabal-install-${{ version }}/cabal-install-${{ version }}-aarch64-apple-darwin.tar.xz
+      sha256: d91f76cf9539d927205858c42d0c1fe3868dea89f54a5dd6151f9c3fdd56f21f
       target_directory: cabal-bootstrap
   - if: not unix
     then:
-      url: https://downloads.haskell.org/~cabal/cabal-install-${{ version }}/cabal-install-${{ version }}-x86_64-windows.zip
-      sha256: 7b97779519f7c4e86d7a87ff2ec57777c17ca69389b968f363fbfbdbf4ae8536
+      url: https://downloads.haskell.org/~cabal/cabal-install-${{ version }}/cabal-install-${{ version }}-x86_64-mingw64.zip
+      sha256: 7430982fd2aedef41539155d819e7e24349c664206ecf8c6e53c1c31acdbe630
       target_directory: cabal-bootstrap
     
 
 build:
-  number: 2
+  number: 0
   script:
     file: build.sh
 
@@ -46,7 +46,7 @@ requirements:
     - ${{ compiler('c') }}
     - ${{ stdlib('c') }}
     - binutils
-    - ghc-bootstrap ==9.6.7
+    - ghc ==9.6.7 *_2
     - if: win
       then: m2-findutils
     - pkgconf
@@ -82,8 +82,11 @@ requirements:
       then: libffi
     - if: linux
       then:
-        - gmp
         - zlib
+        - libiconv
+    - if: unix
+      then:
+        - gmp
 
 tests:
   - script: |
