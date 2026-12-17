@@ -45,7 +45,7 @@ requirements:
     - ${{ compiler('c') }}
     - ${{ stdlib('c') }}
     - binutils
-    - ghc ==9.6.7
+    - 'ghc[version="==9.6.7", build_number=">=2"]'
     - if: win
       then: m2-findutils
     - pkgconf
