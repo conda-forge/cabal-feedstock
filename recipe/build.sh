@@ -51,7 +51,7 @@ main() {
     CABAL_CONFIG_FLAGS=(--enable-static --disable-shared --ghc-options=-static)
     
   elif [[ "${target_platform}" == "osx-"* ]]; then
-    CABAL_CONFIG_FLAGS=(--ghc-options=-optl-Wl,-dead_strip)
+    CABAL_CONFIG_FLAGS=()
 
   elif [[ "${target_platform}" == "linux-64" || "${target_platform}" == "linux-aarch64" ]]; then
     # Per-architecture values
