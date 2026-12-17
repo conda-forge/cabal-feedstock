@@ -4,11 +4,7 @@ set -eu -o pipefail
 
 # Environment setup
 export PKG_CONFIG_PATH="${BUILD_PREFIX}/lib/pkgconfig:${PKG_CONFIG_PATH:+:}${PKG_CONFIG_PATH:-}"
-export LIBRARY_PATH="${BUILD_PREFIX}/lib:${PREFIX}/lib${LIBRARY_PATH:+:}${LIBRARY_PATH:-}"
 export PATH="${BUILD_PREFIX}/bin${PATH:+:}${PATH:-}"
-
-unset build_alias
-unset host_alias
 
 if [[ "${target_platform}" == "win-"* ]]; then
   export CABAL_DIR="${SRC_DIR}/.cabal"
@@ -65,7 +61,6 @@ main() {
   chmod +x "${CABAL}"
 
   if [[ "${target_platform}" == "win-"* ]]; then
-    export CC=${GCC:-x86_64-w64-mingw32-gcc}
     CABAL_CONFIG_FLAGS=(--enable-static --disable-shared --ghc-options=-static)
     
   elif [[ "${target_platform}" == "osx-"* ]]; then
@@ -101,8 +96,7 @@ main() {
     fi
     
     CABAL_CONFIG_FLAGS=()
-    export C_INCLUDE_PATH="${BUILD_PREFIX}/include:${C_INCLUDE_PATH:-}"
-    
+
   else
     echo "Conda system ${target_platform} not supported"
     exit 1

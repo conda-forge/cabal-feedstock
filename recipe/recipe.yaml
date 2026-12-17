@@ -77,14 +77,9 @@ requirements:
         - m2-unzip
         - m2-which
   host:
-    - if: osx
-      then: libffi
     - if: linux
       then:
         - zlib
-    - if: unix
-      then:
-        - gmp
 
 tests:
   - script: |
