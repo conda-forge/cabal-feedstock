@@ -36,7 +36,7 @@ source:
       target_directory: cabal-bootstrap
 
 build:
-  number: 3
+  number: 4
   script:
     file: build.sh
 
@@ -45,7 +45,7 @@ requirements:
     - ${{ compiler('c') }}
     - ${{ stdlib('c') }}
     - binutils
-    - ghc-bootstrap ==9.6.7 *_8
+    - ghc ==9.6.7 *_2
     - if: win
       then: m2-findutils
     - pkgconf
@@ -81,8 +81,11 @@ requirements:
       then: libffi
     - if: linux
       then:
-        - gmp
         - zlib
+        - libiconv
+    - if: unix
+      then:
+        - gmp
 
 tests:
   - script: |
