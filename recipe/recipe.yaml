@@ -40,6 +40,8 @@ build:
   number: 4
   script:
     file: build.sh
+  dynamic_linking:
+    overlinking_behavior: error
 
 requirements:
   build:
