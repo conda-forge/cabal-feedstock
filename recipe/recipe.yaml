@@ -80,7 +80,7 @@ requirements:
         - m2-unzip
         - m2-which
   host:
-    - if: linux
+    - if: unix
       then:
         - zlib
 
