@@ -37,8 +37,8 @@ install_cabal() {
 }
 
 check_ghc_build() {
-  # ghc 9.6.7 builds < 4 are known bad (win ffi DLL linkage); fail early
-  local min=4 meta bn
+  # ghc 9.6.7 builds < 6 lack the gmp (win) and libffi (unix) run_exports; fail early
+  local min=6 meta bn
   meta=$(ls "${BUILD_PREFIX}"/conda-meta/ghc-9.6.7-*.json 2>/dev/null | head -n 1 || true)
   if [[ -z "${meta}" ]]; then
     echo "ERROR: ghc 9.6.7 conda-meta record not found in ${BUILD_PREFIX}/conda-meta" >&2
